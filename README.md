@@ -55,6 +55,12 @@ pythonw dark_awake.py
 | **进程意外退出时处于暗屏** | 按键盘亮度加键（常见 `F6` / `Fn+亮`）即可立刻恢复亮屏 |
 | **安全软件提示** | Releases 中的 `.exe` 由本仓库源码经 PyInstaller 打包且无商业签名，部分杀软可能误报；可自行审计源码并通过 `pythonw` 运行或本地构建 |
 
-## 开源协议
+## 许可协议
 
-[MIT License](LICENSE) © 2026 Uruze
+本项目采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（`PolyForm-Noncommercial-1.0.0`）许可协议：
+
+- 允许个人与非商业用途免费使用、修改和分发；
+- **禁止一切商业用途**；
+- 任何形式的分发（源码或二进制文件）**必须保留原作者署名 `Uruze` 及本许可协议**。
+
+Copyright © 2026 Uruze

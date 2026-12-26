@@ -57,4 +57,10 @@ To build a single-file `.exe` locally, run `build.bat`.
 
 ## License
 
-[MIT License](LICENSE) © 2026 Uruze
+This project is licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`):
+
+- Free to use, modify, and share for personal and noncommercial purposes;
+- **Commercial use is strictly prohibited**;
+- Redistribution in source or binary form **must retain attribution to `Uruze` and include the license text**.
+
+Copyright © 2026 Uruze
