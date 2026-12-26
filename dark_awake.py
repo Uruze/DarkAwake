@@ -80,9 +80,57 @@ ID_TOGGLE_AUDIO = 1010
 ID_TOGGLE_AWAKE = 1011
 ID_TOGGLE_OVERLAY = 1012
 ID_TOGGLE_AUTOSTART = 1013
+ID_LANG_AUTO = 1020
+ID_LANG_ZH = 1021
+ID_LANG_EN = 1022
 ID_EXIT = 1099
 IDLE_OPTIONS = [1, 3, 5, 10, 15]
 ID_IDLE_BASE = 2000
+
+I18N = {
+    "zh": {
+        "status_active": "运行中 · 闲置 {m} 分钟熄屏",
+        "status_dimmed": "已暗屏 · 晃动鼠标恢复",
+        "status_paused": "已暂停",
+        "status_paused_until": "已暂停（剩 {m} 分钟）",
+        "dim_now": "立即熄屏测试（2秒后）",
+        "pause_1h": "暂停 1 小时",
+        "pause_forever": "暂停直到手动恢复",
+        "resume": "恢复运行",
+        "idle_menu": "闲置熄屏时长",
+        "min_fmt": "{m} 分钟",
+        "audio_guard": "音频播放时阻止熄屏（外放/有线/蓝牙）",
+        "keep_awake": "阻止 S0 现代待机冻结（保持在线）",
+        "overlay_fallback": "纯黑遮罩辅助（外接屏/微光屏）",
+        "autostart": "开机自动启动",
+        "lang_menu": "界面语言 / Language",
+        "lang_auto": "跟随系统 (Auto)",
+        "lang_zh": "简体中文",
+        "lang_en": "English",
+        "exit": "退出 DarkAwake",
+    },
+    "en": {
+        "status_active": "Active · Dim after {m} min",
+        "status_dimmed": "Dimmed · Move mouse to wake",
+        "status_paused": "Paused",
+        "status_paused_until": "Paused ({m} min left)",
+        "dim_now": "Dim Screen Now (2s)",
+        "pause_1h": "Pause for 1 Hour",
+        "pause_forever": "Pause Indefinitely",
+        "resume": "Resume DarkAwake",
+        "idle_menu": "Idle Timeout",
+        "min_fmt": "{m} min",
+        "audio_guard": "Keep Lit During Audio (Speakers / Wired / BT)",
+        "keep_awake": "Prevent S0 Modern Standby Freeze",
+        "overlay_fallback": "Black Overlay Assist (External / Dim Displays)",
+        "autostart": "Launch at Windows Startup",
+        "lang_menu": "Language / 界面语言",
+        "lang_auto": "Follow System (Auto)",
+        "lang_zh": "简体中文",
+        "lang_en": "English",
+        "exit": "Exit DarkAwake",
+    },
+}
 
 
 class WNDCLASSW(ctypes.Structure):
@@ -151,7 +199,6 @@ kernel32.GetModuleHandleW.restype = wt.HMODULE
 def enable_dpi_awareness():
     """Ensure multi-monitor & high-DPI (125%/150%/200%) overlay coordinates match real physical pixels."""
     try:
-        # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
         user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
         user32.SetProcessDpiAwarenessContext.restype = wt.BOOL
         if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
@@ -167,31 +214,11 @@ def enable_dpi_awareness():
             pass
 
 
-def is_zh_ui():
+def detect_system_lang():
     try:
-        return (kernel32.GetUserDefaultUILanguage() & 0xFF) == 0x04
+        return "zh" if (kernel32.GetUserDefaultUILanguage() & 0xFF) == 0x04 else "en"
     except Exception:
-        return False
-
-
-ZH = is_zh_ui()
-STRINGS = {
-    "status_active": "运行中 · 闲置 {m} 分钟熄屏" if ZH else "Active · Dim after {m} min",
-    "status_dimmed": "已暗屏省电 · 晃动鼠标恢复" if ZH else "Screen Dimmed · Move mouse to wake",
-    "status_paused": "已暂停防休眠与熄屏" if ZH else "Paused",
-    "status_paused_until": "已暂停（剩 {m} 分钟）" if ZH else "Paused ({m} min left)",
-    "dim_now": "立即熄屏测试（2秒后）" if ZH else "Dim Screen Now (2s)",
-    "pause_1h": "暂停 1 小时" if ZH else "Pause for 1 Hour",
-    "pause_forever": "暂停直到手动恢复" if ZH else "Pause Indefinitely",
-    "resume": "恢复运行" if ZH else "Resume DarkAwake",
-    "idle_menu": "闲置熄屏时长" if ZH else "Idle Timeout",
-    "min_fmt": "{m} 分钟" if ZH else "{m} min",
-    "audio_guard": "音频播放时阻止熄屏（含蓝牙/有线耳机）" if ZH else "Keep Bright During Audio (Speakers / BT)",
-    "keep_awake": "阻止 S0 现代待机冻结（保持远程在线）" if ZH else "Prevent S0 Modern Standby Freeze",
-    "overlay_fallback": "启用纯黑遮罩辅助（外接屏/微光屏）" if ZH else "Black Overlay Assist (External / Dim Displays)",
-    "autostart": "开机自动启动" if ZH else "Launch at Windows Startup",
-    "exit": "退出 DarkAwake" if ZH else "Exit DarkAwake",
-}
+        return "en"
 
 
 def log(msg):
@@ -235,6 +262,12 @@ class DarkAwakeApp:
         self._current_icon_mode = None
         self._wndproc_ref = WNDPROC(self._wndproc)
         self._overlay_proc_ref = WNDPROC(self._overlay_wndproc)
+
+    def _tr(self, key, **kwargs):
+        pref = self.cfg.get("language", "auto")
+        lang = pref if pref in I18N else detect_system_lang()
+        text = I18N[lang][key]
+        return text.format(**kwargs) if kwargs else text
 
     def _create_windows(self):
         wc = WNDCLASSW()
@@ -330,11 +363,11 @@ class DarkAwakeApp:
         if self.paused:
             if self.pause_until > 0:
                 rem = max(1, int((self.pause_until - time.time() + 59) // 60))
-                return STRINGS["status_paused_until"].format(m=rem)
-            return STRINGS["status_paused"]
+                return self._tr("status_paused_until", m=rem)
+            return self._tr("status_paused")
         if self.dimmed:
-            return STRINGS["status_dimmed"]
-        return STRINGS["status_active"].format(m=self.cfg["idle_minutes"])
+            return self._tr("status_dimmed")
+        return self._tr("status_active", m=self.cfg["idle_minutes"])
 
     def _show_menu(self):
         hmenu = user32.CreatePopupMenu()
@@ -342,11 +375,11 @@ class DarkAwakeApp:
         user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
 
         if self.paused:
-            user32.AppendMenuW(hmenu, MF_STRING, ID_RESUME, STRINGS["resume"])
+            user32.AppendMenuW(hmenu, MF_STRING, ID_RESUME, self._tr("resume"))
         else:
-            user32.AppendMenuW(hmenu, MF_STRING, ID_DIM_NOW, STRINGS["dim_now"])
-            user32.AppendMenuW(hmenu, MF_STRING, ID_PAUSE_1H, STRINGS["pause_1h"])
-            user32.AppendMenuW(hmenu, MF_STRING, ID_PAUSE_FOREVER, STRINGS["pause_forever"])
+            user32.AppendMenuW(hmenu, MF_STRING, ID_DIM_NOW, self._tr("dim_now"))
+            user32.AppendMenuW(hmenu, MF_STRING, ID_PAUSE_1H, self._tr("pause_1h"))
+            user32.AppendMenuW(hmenu, MF_STRING, ID_PAUSE_FOREVER, self._tr("pause_forever"))
 
         user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
 
@@ -354,28 +387,36 @@ class DarkAwakeApp:
         cur_m = int(self.cfg.get("idle_minutes", 3))
         for m in IDLE_OPTIONS:
             flags = MF_STRING | (MF_CHECKED if m == cur_m else 0)
-            user32.AppendMenuW(sub, flags, ID_IDLE_BASE + m, STRINGS["min_fmt"].format(m=m))
-        user32.AppendMenuW(hmenu, MF_POPUP, sub, STRINGS["idle_menu"])
+            user32.AppendMenuW(sub, flags, ID_IDLE_BASE + m, self._tr("min_fmt", m=m))
+        user32.AppendMenuW(hmenu, MF_POPUP, sub, self._tr("idle_menu"))
 
         user32.AppendMenuW(
             hmenu, MF_STRING | (MF_CHECKED if self.cfg.get("audio_guard", True) else 0),
-            ID_TOGGLE_AUDIO, STRINGS["audio_guard"]
+            ID_TOGGLE_AUDIO, self._tr("audio_guard")
         )
         user32.AppendMenuW(
             hmenu, MF_STRING | (MF_CHECKED if self.cfg.get("keep_awake", True) else 0),
-            ID_TOGGLE_AWAKE, STRINGS["keep_awake"]
+            ID_TOGGLE_AWAKE, self._tr("keep_awake")
         )
         user32.AppendMenuW(
             hmenu, MF_STRING | (MF_CHECKED if self.cfg.get("overlay_fallback", False) else 0),
-            ID_TOGGLE_OVERLAY, STRINGS["overlay_fallback"]
+            ID_TOGGLE_OVERLAY, self._tr("overlay_fallback")
         )
         user32.AppendMenuW(
             hmenu, MF_STRING | (MF_CHECKED if is_autostart_enabled() else 0),
-            ID_TOGGLE_AUTOSTART, STRINGS["autostart"]
+            ID_TOGGLE_AUTOSTART, self._tr("autostart")
         )
 
+        # Language switch submenu
+        lang_sub = user32.CreatePopupMenu()
+        cur_lang = self.cfg.get("language", "auto")
+        user32.AppendMenuW(lang_sub, MF_STRING | (MF_CHECKED if cur_lang == "auto" else 0), ID_LANG_AUTO, self._tr("lang_auto"))
+        user32.AppendMenuW(lang_sub, MF_STRING | (MF_CHECKED if cur_lang == "zh" else 0), ID_LANG_ZH, self._tr("lang_zh"))
+        user32.AppendMenuW(lang_sub, MF_STRING | (MF_CHECKED if cur_lang == "en" else 0), ID_LANG_EN, self._tr("lang_en"))
+        user32.AppendMenuW(hmenu, MF_POPUP, lang_sub, self._tr("lang_menu"))
+
         user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
-        user32.AppendMenuW(hmenu, MF_STRING, ID_EXIT, STRINGS["exit"])
+        user32.AppendMenuW(hmenu, MF_STRING, ID_EXIT, self._tr("exit"))
 
         pt = wt.POINT()
         user32.GetCursorPos(ctypes.byref(pt))
@@ -413,6 +454,15 @@ class DarkAwakeApp:
                 save_config(self.cfg)
             elif cmd == ID_TOGGLE_AUTOSTART:
                 set_autostart(not is_autostart_enabled())
+            elif cmd == ID_LANG_AUTO:
+                self.cfg["language"] = "auto"
+                save_config(self.cfg)
+            elif cmd == ID_LANG_ZH:
+                self.cfg["language"] = "zh"
+                save_config(self.cfg)
+            elif cmd == ID_LANG_EN:
+                self.cfg["language"] = "en"
+                save_config(self.cfg)
             elif ID_IDLE_BASE < cmd < ID_IDLE_BASE + 120:
                 self.cfg["idle_minutes"] = cmd - ID_IDLE_BASE
                 save_config(self.cfg)
@@ -451,7 +501,6 @@ class DarkAwakeApp:
         ctl = BrightnessController()
         self.hw_supported = ctl.supported
         if not self.hw_supported and not self.cfg.get("overlay_fallback", False):
-            # Auto-enable pure-black overlay on desktops without WMI laptop backlight
             self.cfg["overlay_fallback"] = True
             save_config(self.cfg)
 
@@ -475,7 +524,6 @@ class DarkAwakeApp:
         )
 
         def need_overlay():
-            # Automatically cover external displays if multi-monitor detected, or desktop without WMI, or user toggled on
             return (
                 bool(self.cfg.get("overlay_fallback", False))
                 or (not self.hw_supported)
@@ -512,21 +560,18 @@ class DarkAwakeApp:
             while not self.stop_event.is_set():
                 now_wall = time.time()
 
-                # Check timed pause expiry
                 if self.paused and self.pause_until > 0 and now_wall >= self.pause_until:
                     with self.lock:
                         self.paused = False
                         self.pause_until = 0.0
                     self._post_tray_update()
 
-                # Apply / refresh S0 keep-awake guard every 30s to survive driver/policy hiccups
                 want_awake = (not self.paused) and bool(self.cfg.get("keep_awake", True))
                 if want_awake != awake_applied or (want_awake and (now_wall - last_awake_refresh) >= 30.0):
                     set_keep_awake(want_awake)
                     awake_applied = want_awake
                     last_awake_refresh = now_wall
 
-                # Wake from lid-close hibernate jump protection
                 if self.dimmed and (now_wall - last_wall) > 15.0:
                     apply_wake("system_resume")
                 last_wall = now_wall
@@ -539,7 +584,6 @@ class DarkAwakeApp:
 
                 idle = get_idle_seconds()
 
-                # Manual "Dim Now (2s)" test trigger
                 if not self.dimmed and self.dim_now_at > 0 and now_wall >= self.dim_now_at:
                     with self.lock:
                         self.dim_now_at = 0.0

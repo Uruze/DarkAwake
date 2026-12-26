@@ -17,6 +17,7 @@ DEFAULT_CONFIG = {
     "overlay_fallback": False,
     "keep_awake": True,
     "saved_brightness": 80,
+    "language": "auto",
 }
 
 
