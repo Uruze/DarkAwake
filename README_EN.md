@@ -2,7 +2,15 @@
 
 [中文](README.md) | **English**
 
+[![Release](https://img.shields.io/github/v/release/Uruze/DarkAwake?style=flat-square&color=38BDF8)](https://github.com/Uruze/DarkAwake/releases/latest)
+![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat-square)
+![License](https://img.shields.io/badge/License-PolyForm--Noncommercial--1.0.0-818CF8?style=flat-square)
+
 A lightweight Windows 10/11 system tray utility that prevents S0 Modern Standby disconnects while automatically turning your screen dark on idle.
+
+<p align="center">
+  <img src="./assets/hero-en.svg" alt="How DarkAwake Works" width="100%" />
+</p>
 
 ## Problem
 

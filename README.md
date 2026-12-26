@@ -2,7 +2,15 @@
 
 **中文** | [English](README_EN.md)
 
+[![Release](https://img.shields.io/github/v/release/Uruze/DarkAwake?style=flat-square&color=38BDF8)](https://github.com/Uruze/DarkAwake/releases/latest)
+![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat-square)
+![License](https://img.shields.io/badge/License-PolyForm--Noncommercial--1.0.0-818CF8?style=flat-square)
+
 轻量级 Windows 10/11 托盘工具：阻止 S0 现代待机息屏断网，同时在闲置时自动零背光熄屏。
+
+<p align="center">
+  <img src="./assets/hero-zh.svg" alt="DarkAwake 工作原理" width="100%" />
+</p>
 
 ## 背景与痛点
 
